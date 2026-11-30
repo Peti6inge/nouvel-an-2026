@@ -627,7 +627,7 @@
         <a href="#board" ${view === "board" ? 'aria-current="page"' : ""}>Qu'est-ce qu'on a ?</a>
         <a href="#music" ${view === "music" ? 'aria-current="page"' : ""}>Musiques</a>
       </nav>
-      <button type="button" class="who" data-action="switch-user">${esc(state.user)} · changer</button>
+      <button type="button" class="who" data-action="switch-user">${esc(state.user)}</button>
       ${syncStatus()}`;
     }
 
