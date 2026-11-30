@@ -249,6 +249,7 @@
     .stack, .add-form, .claim-form { display: grid; gap: 8px; }
     .add-form, .claim-form { padding: 4px 12px 14px; }
     .split { display: grid; grid-template-columns: 0.7fr 1.3fr; gap: 8px; }
+    .split.name-qty { grid-template-columns: 1.5fr 0.7fr; }
     .unit-lock {
       display: flex;
       align-items: center;
@@ -325,13 +326,13 @@
     .sec-tools .linkish.armed { color: #fff; background: #8a3b32; border-radius: 999px; }
     .admin-row {
       display: grid;
-      grid-template-columns: minmax(0, 1.5fr) 72px minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
       gap: 6px;
       align-items: center;
       padding: 6px;
     }
     @media (max-width: 560px) {
-      .admin-row { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) 40px; }
+      .admin-row { grid-template-columns: minmax(0, 1fr) 40px; }
       .admin-row input[data-edit="name"] { grid-column: 1 / -1; }
     }
     .admin-row input { padding: 10px; }
@@ -359,6 +360,7 @@
     const KEY = "nouvel-an-2026";
     const USER_KEY = "nouvel-an-2026-user";
     const ADMIN = "romainAdmin123";
+    const SECRET = "NoelFanny";
     const CLOUD_DOC = "nouvel-an-2026";
 
     const ui = { openAdd: null, openClaim: null, confirm: null };
@@ -375,7 +377,9 @@
     function normalize(data) {
       const base = empty();
       if (!data || typeof data !== "object") return base;
-      base.people = Array.isArray(data.people) ? data.people.filter((x) => typeof x === "string" && x.trim()) : [];
+      base.people = Array.isArray(data.people)
+        ? data.people.filter((x) => typeof x === "string" && x.trim() && !sameName(x, SECRET))
+        : [];
       if (data.tracks && typeof data.tracks === "object") {
         for (const [name, list] of Object.entries(data.tracks)) {
           if (!Array.isArray(list)) continue;
@@ -445,11 +449,32 @@
     let state = loadLocal();
     state.user = (localStorage.getItem(USER_KEY) || "").trim() || null;
 
+    function isSecret() {
+      return decodeURIComponent(location.hash.replace(/^#/, "")) === SECRET;
+    }
+
+    function syncSecretIdentity() {
+      if (isSecret()) {
+        state.user = SECRET;
+        return;
+      }
+      if (state.user && sameName(state.user, SECRET)) {
+        const stored = (localStorage.getItem(USER_KEY) || "").trim();
+        state.user = stored && !sameName(stored, SECRET) ? stored : null;
+      }
+    }
+
+    function takenQty(item) {
+      return Math.round(item.claims.reduce((sum, claim) => sum + (Number(claim.qty) || 0), 0) * 100) / 100;
+    }
+
     function save() {
       const payload = sharedPayload();
       cacheLocal(payload);
-      if (state.user) localStorage.setItem(USER_KEY, state.user);
-      else localStorage.removeItem(USER_KEY);
+      if (!isSecret()) {
+        if (state.user && !sameName(state.user, SECRET)) localStorage.setItem(USER_KEY, state.user);
+        else if (!state.user) localStorage.removeItem(USER_KEY);
+      }
       scheduleCloudPush();
     }
 
@@ -654,13 +679,12 @@
       const open = ui.openClaim === item.id;
       const mine = item.claims.find((c) => sameName(c.person, state.user));
       const cue = open ? "Fermer" : mine ? "Modifier ma part" : "J'en prends";
+      const unit = (item.unit || "").trim();
+      const qtyField = `<input id="claim-${item.id}" name="qty" inputmode="decimal" aria-label="Quantité" value="${mine ? formatQty(mine.qty) : "1"}" data-autofocus>`;
       const form = open ? `
         <form class="claim-form" data-form="save-claim" data-id="${item.id}">
           <label for="claim-${item.id}">Tu en prends combien ?</label>
-          <div class="split">
-            <input id="claim-${item.id}" name="qty" inputmode="decimal" aria-label="Quantité" value="${mine ? formatQty(mine.qty) : "1"}" data-autofocus>
-            <span class="unit-lock">${esc(item.unit)}</span>
-          </div>
+          ${unit ? `<div class="split">${qtyField}<span class="unit-lock">${esc(unit)}</span></div>` : qtyField}
           <button class="btn" type="submit">C'est noté</button>
           ${mine ? `<button class="btn ghost" type="button" data-action="clear-claim" data-id="${item.id}">Retirer ma part</button>` : ""}
         </form>` : "";
@@ -668,7 +692,7 @@
         <button type="button" class="item-main" data-action="toggle-claim" data-id="${item.id}">
           <span class="item-top">
             <span class="item-name">${esc(item.name)}${item.by ? `<small>par ${esc(item.by)}</small>` : ""}</span>
-            <span class="item-qty"><strong>${formatQty(item.qty)}</strong>${esc(item.unit)}</span>
+            <span class="item-qty"><strong>${formatQty(takenQty(item))}</strong>${unit ? esc(unit) : ""}</span>
           </span>
           ${bubbles(item)}
           <span class="take">${cue}</span>
@@ -684,10 +708,9 @@
         const adding = ui.openAdd === section.id;
         const form = adding ? `
           <form class="add-form" data-form="add-item" data-section="${section.id}" data-guest="1">
-            <input name="name" aria-label="Nom" placeholder="ex : Coca" maxlength="60" data-autofocus>
-            <div class="split">
+            <div class="split name-qty">
+              <input name="name" aria-label="Nom" placeholder="ex : Coca" maxlength="60" data-autofocus>
               <input name="qty" inputmode="decimal" aria-label="Quantité" placeholder="Qté">
-              <input name="unit" aria-label="Unité" placeholder="bouteilles" maxlength="24">
             </div>
             <button class="btn" type="submit">Ajouter</button>
           </form>` : `<button type="button" class="add-toggle" data-action="toggle-add" data-section="${section.id}">Ajouter un élément</button>`;
@@ -703,8 +726,9 @@
     }
 
     function renderMusic() {
+      const secret = isSecret();
       const list = state.tracks[state.user] || [];
-      const full = list.length >= 10;
+      const full = !secret && list.length >= 10;
       const rows = list.map((track, index) => `
         <li class="track">
           <span>${esc(track)}</span>
@@ -721,9 +745,9 @@
           <textarea name="track" rows="2" maxlength="180" placeholder="ex : Drake - Hotline Bling" aria-label="Morceau" ${full ? "disabled" : ""}></textarea>
           <button class="btn" type="submit" ${full ? "disabled" : ""}>Envoyer</button>
         </form>
-        <p class="meter">${list.length} / 10${full ? " · C'est bon, tu as tes 10 morceaux." : ""}</p>
-        ${list.length ? `<ul class="card tracks">${rows}</ul>` : ""}
-      `, { withTabs: true });
+        ${secret ? "" : `<p class="meter">${list.length} / 10${full ? " · C'est bon, tu as tes 10 morceaux." : ""}</p>`}
+        ${!secret && list.length ? `<ul class="card tracks">${rows}</ul>` : ""}
+      `, { withTabs: !secret });
     }
 
     function renderAdmin() {
@@ -739,8 +763,7 @@
           return `<div>
             <div class="admin-row">
               <input data-edit="name" data-id="${item.id}" value="${esc(item.name)}" aria-label="Nom" maxlength="60">
-              <input data-edit="qty" data-id="${item.id}" value="${formatQty(item.qty)}" inputmode="decimal" aria-label="Quantité">
-              <input data-edit="unit" data-id="${item.id}" value="${esc(item.unit)}" aria-label="Unité" maxlength="24">
+              <input data-edit="unit" data-id="${item.id}" value="${esc(item.unit)}" aria-label="Unité" maxlength="24" placeholder="unité">
               <button type="button" class="icon-btn${itemArmed ? " armed" : ""}" data-action="admin-delete-item" data-id="${item.id}" aria-label="${itemArmed ? "Confirmer la suppression" : "Supprimer"}">${itemArmed ? "Oui" : "×"}</button>
             </div>
             <div class="admin-claims">${bubbles(item)}</div>
@@ -755,10 +778,7 @@
             ${rows || `<p class="empty-card">Aucun élément.</p>`}
             <form class="add-form" data-form="add-item" data-section="${section.id}">
               <input name="name" aria-label="Nom" placeholder="ex : Coca" maxlength="60">
-              <div class="split">
-                <input name="qty" inputmode="decimal" aria-label="Quantité" placeholder="Qté">
-                <input name="unit" aria-label="Unité" placeholder="bouteilles" maxlength="24">
-              </div>
+              <input name="unit" aria-label="Unité" placeholder="bouteilles, facultatif" maxlength="24">
               <button class="btn" type="submit">Ajouter</button>
             </form>
           </div>
@@ -776,6 +796,7 @@
     }
 
     function currentView() {
+      if (isSecret()) return renderMusic();
       const view = route();
       if (view === "admin") return renderAdmin();
       if (!state.user) return renderIdentity();
@@ -833,6 +854,7 @@
     function enter(raw) {
       const name = String(raw || "").trim();
       if (!name) return flash("Indique ton nom.", document.querySelector("[data-form=identify]"));
+      if (sameName(name, SECRET)) return flash("Ce nom n'est pas disponible.", document.querySelector("[data-form=identify]"));
       const existing = state.people.find((p) => sameName(p, name));
       state.user = existing || name;
       if (!existing) state.people.push(state.user);
@@ -860,20 +882,20 @@
       }
       if (kind === "add-item") {
         const section = findSection(num(form.dataset.section));
+        const guest = form.dataset.guest === "1";
         const name = form.elements.name.value.trim();
-        const unit = form.elements.unit.value.trim();
-        const qty = parseQty(form.elements.qty.value);
+        const unit = guest ? "" : form.elements.unit.value.trim();
+        const qty = guest ? parseQty(form.elements.qty.value) : 0;
         if (!section) return;
         if (!name) return flash("Indique un nom.", form);
-        if (qty === null || qty <= 0) return flash("Indique une quantité supérieure à zéro.", form);
-        if (!unit) return flash("Indique l'unité.", form);
+        if (guest && (qty === null || qty <= 0)) return flash("Indique une quantité supérieure à zéro.", form);
         section.items.push({
           id: state.seq.item++,
           name,
-          qty,
+          qty: guest ? qty : 0,
           unit,
-          by: form.dataset.guest ? state.user : null,
-          claims: []
+          by: guest ? state.user : null,
+          claims: guest ? [{ person: state.user, qty }] : []
         });
         ui.openAdd = null;
         save();
@@ -898,7 +920,7 @@
         const title = form.elements.track.value.replace(/\s+/g, " ").trim();
         const list = state.tracks[state.user] || (state.tracks[state.user] = []);
         if (!title) return flash("Écris un morceau.", form);
-        if (list.length >= 10) return flash("Tu as déjà soumis 10 morceaux.", form);
+        if (!isSecret() && list.length >= 10) return flash("Tu as déjà soumis 10 morceaux.", form);
         list.push(title);
         save();
         render();
@@ -995,17 +1017,15 @@
       }
       const found = findItem(num(input.dataset.id));
       if (!found) return;
-      if (kind === "qty") {
-        const qty = parseQty(input.value);
-        if (qty === null || qty <= 0) return render();
-        found.item.qty = qty;
+      if (kind === "unit") {
+        found.item.unit = input.value.trim();
         save();
         return;
       }
-      if (kind !== "name" && kind !== "unit") return;
+      if (kind !== "name") return;
       const value = input.value.trim();
       if (!value) return render();
-      found.item[kind] = value;
+      found.item.name = value;
       save();
     }
 
@@ -1038,8 +1058,10 @@
       ui.openAdd = null;
       ui.openClaim = null;
       ui.confirm = null;
+      syncSecretIdentity();
       render();
     });
+    syncSecretIdentity();
     initCloud();
     render();
   </script>
