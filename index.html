@@ -552,7 +552,7 @@
     }
 
     function syncStatus() {
-      if (sync.mode === "live") return `<p class="sync sync-live">Partagé avec tout le monde</p>`;
+      if (sync.mode === "live") return `<p class="sync sync-live">Connecté</p>`;
       if (sync.mode === "pending") return `<p class="sync sync-pending">Connexion…</p>`;
       if (sync.mode === "error") return `<p class="sync sync-error">Sync indisponible — vérifie Firebase</p>`;
       return `<p class="sync sync-local">Cloud non configuré — données locales seulement</p>`;
