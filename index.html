@@ -691,6 +691,7 @@
           <label for="claim-${item.id}">Tu en prends combien ?</label>
           ${unit ? `<div class="split">${qtyField}<span class="unit-lock">${esc(unit)}</span></div>` : qtyField}
           <button class="btn" type="submit">C'est noté</button>
+          ${mine ? `<button class="btn ghost" type="button" data-action="clear-claim" data-id="${item.id}">Retirer ma part</button>` : ""}
           <button class="btn danger" type="button" data-action="cancel-claim" data-id="${item.id}">Annuler</button>
         </form>` : "";
       return `<div class="item${open ? " open" : ""}">
