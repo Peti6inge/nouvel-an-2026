@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#241433">
+  <title>Réveillon</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241433'/%3E%3Cpath d='M18 18h28l-4.5 16a9.5 9.5 0 0 1-19 0L18 18z' fill='none' stroke='%23f3d7a6' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M32 43v8M24 51h16' stroke='%23f3d7a6' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #241428;
+      --muted: #8d7d88;
+      --cream: #fff8f1;
+      --gold: #f3d7a6;
+      --line: rgba(36, 20, 40, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100dvh;
+      font-family: Outfit, "Segoe UI", sans-serif;
+      color: var(--cream);
+      background: #1a1230;
+      text-rendering: optimizeLegibility;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(900px 520px at 100% -8%, rgba(255, 168, 112, 0.72), transparent 56%),
+        radial-gradient(720px 500px at -12% 6%, rgba(132, 92, 255, 0.5), transparent 58%),
+        radial-gradient(760px 480px at 70% 115%, rgba(70, 132, 176, 0.42), transparent 52%),
+        linear-gradient(168deg, #3c1848 0%, #241433 48%, #152238 100%);
+    }
+    button, input, textarea { font: inherit; touch-action: manipulation; }
+    button { cursor: pointer; }
+    input, textarea {
+      width: 100%;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid rgba(36, 20, 40, 0.1);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 16px;
+    }
+    textarea { resize: vertical; min-height: 72px; }
+    ::placeholder { color: #b3a4ae; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    a { color: inherit; }
+
+    .wrap {
+      width: min(560px, 100%);
+      margin: 0 auto;
+      padding: max(22px, env(safe-area-inset-top)) 18px 56px;
+    }
+    .logo {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 32%, rgba(255, 236, 210, 0.2), rgba(255, 255, 255, 0.04) 64%);
+      box-shadow: inset 0 0 0 1px rgba(243, 215, 166, 0.45), 0 10px 36px rgba(243, 176, 100, 0.12);
+    }
+    .logo.lg { width: 84px; height: 84px; }
+    .logo svg { width: 42px; height: 42px; display: block; }
+    .logo.lg svg { width: 54px; height: 54px; }
+
+    .ask {
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(2rem, 8vw, 2.7rem);
+      letter-spacing: -0.03em;
+      text-align: center;
+      margin: clamp(36px, 8vh, 80px) 0 18px;
+    }
+    .hint {
+      text-align: center;
+      margin: -6px 0 14px;
+      color: rgba(255, 248, 241, 0.78);
+      font-size: 14px;
+    }
+    .identity input[name="name"] {
+      border: 0;
+      padding: 16px;
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(16, 6, 24, 0.22);
+    }
+    .suggestions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 240px; overflow: auto; }
+    .suggestions[hidden] { display: none; }
+    .suggestions button {
+      text-align: left;
+      background: rgba(255, 250, 246, 0.96);
+      color: var(--ink);
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 24px rgba(16, 6, 24, 0.16);
+    }
+
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: var(--cream);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 16px;
+    }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .card .btn { background: var(--ink); color: var(--cream); }
+    .card .btn.ghost, .btn.ghost {
+      background: transparent;
+      color: #8a3b32;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+    .identity .btn, .on-dark .btn { margin-top: 12px; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-top: 18px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+    .tabs a {
+      text-align: center;
+      text-decoration: none;
+      color: var(--cream);
+      border-radius: 999px;
+      padding: 10px 8px;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+    .tabs a[aria-current="page"] { background: var(--cream); color: var(--ink); }
+    .who {
+      display: block;
+      margin: 12px auto 22px;
+      padding: 6px 10px;
+      border: 0;
+      background: transparent;
+      color: rgba(255, 248, 241, 0.84);
+      font-size: 14px;
+    }
+
+    .section-title {
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 500;
+      font-style: italic;
+      font-size: 1.85rem;
+      letter-spacing: -0.03em;
+      margin: 0 0 10px;
+    }
+    .block { margin: 0 0 26px; }
+    .card {
+      background: rgba(255, 250, 246, 0.95);
+      color: var(--ink);
+      border-radius: 22px;
+      padding: 6px;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 18px 44px rgba(16, 6, 24, 0.28);
+    }
+    .item + .item { box-shadow: inset 0 1px 0 var(--line); }
+    .item.open { background: #fff6ee; border-radius: 16px; }
+    .item-main {
+      width: 100%;
+      display: block;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      color: inherit;
+      padding: 12px 12px 8px;
+    }
+    .item-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .item-name { display: flex; flex-direction: column; gap: 2px; font-weight: 600; font-size: 16.5px; min-width: 0; overflow-wrap: anywhere; }
+    .item-name small { font-weight: 500; font-size: 12.5px; color: var(--muted); }
+    .item-qty { white-space: nowrap; color: #6d5a68; font-size: 14px; }
+    .item-qty strong {
+      font-family: Fraunces, Georgia, serif;
+      font-size: 1.45rem;
+      font-weight: 560;
+      color: var(--ink);
+      margin-right: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .take { display: block; margin-top: 8px; color: #a15c3c; font-size: 13px; font-weight: 600; }
+    .bubbles { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 12px 12px; }
+    .item-main .bubbles { padding: 10px 0 0; }
+    .bubble {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      padding: 3px 8px 3px 3px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .bubble span:nth-child(2) { overflow-wrap: anywhere; }
+    .ava {
+      width: 24px;
+      height: 24px;
+      flex: none;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 650;
+      color: #2a1834;
+    }
+    .bubble .q {
+      font-variant-numeric: tabular-nums;
+      background: var(--ink);
+      color: var(--cream);
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 12px;
+    }
+    .add-toggle, .linkish {
+      background: transparent;
+      border: 0;
+      color: #a15c3c;
+      font-weight: 600;
+    }
+    .add-toggle { width: 100%; padding: 14px; border-radius: 16px; }
+    .stack, .add-form, .claim-form { display: grid; gap: 8px; }
+    .add-form, .claim-form { padding: 4px 12px 14px; }
+    .split { display: grid; grid-template-columns: 0.7fr 1.3fr; gap: 8px; }
+    .unit-lock {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      border-radius: 14px;
+      background: #f4eee8;
+      color: #6d5a68;
+    }
+    .empty-card { margin: 0; padding: 16px 12px; color: var(--muted); font-size: 14.5px; }
+    .empty {
+      text-align: center;
+      margin: 36px 0 0;
+      font-family: Fraunces, Georgia, serif;
+      font-style: italic;
+      font-size: 1.35rem;
+      color: rgba(255, 247, 238, 0.86);
+    }
+    .error {
+      margin: 0 0 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #ffe8e2;
+      color: #8a2e22;
+      font-size: 14px;
+    }
+    .lead {
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(1.35rem, 4.6vw, 1.7rem);
+      line-height: 1.3;
+      letter-spacing: -0.03em;
+      margin: 0 0 16px;
+    }
+    .meter { margin: 10px 2px 0; font-size: 13px; color: rgba(255, 248, 241, 0.78); }
+    .tracks { list-style: none; margin: 14px 0 0; }
+    .track { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; }
+    .track + .track { box-shadow: inset 0 1px 0 var(--line); }
+    .track span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 12px;
+      background: #f6efe9;
+      color: #6a3b32;
+    }
+    .icon-btn.armed { width: auto; padding: 0 10px; background: #8a3b32; color: #fff; }
+
+    .eyebrow {
+      text-align: center;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: var(--gold);
+      margin: 16px 0 18px;
+    }
+    .admin-block { margin-bottom: 22px; }
+    .sec-tools { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .sec-tools input {
+      flex: 1;
+      color: var(--cream);
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid rgba(255, 246, 234, 0.28);
+      border-radius: 0;
+      font-family: Fraunces, Georgia, serif;
+      font-size: 1.45rem;
+      padding: 6px 2px;
+    }
+    .sec-tools .linkish { color: #ffd0c4; font-weight: 600; font-size: 13px; padding: 8px; }
+    .sec-tools .linkish.armed { color: #fff; background: #8a3b32; border-radius: 999px; }
+    .admin-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) 72px minmax(0, 1fr) auto;
+      gap: 6px;
+      align-items: center;
+      padding: 6px;
+    }
+    @media (max-width: 560px) {
+      .admin-row { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) 40px; }
+      .admin-row input[data-edit="name"] { grid-column: 1 / -1; }
+    }
+    .admin-row input { padding: 10px; }
+    .admin-claims { padding: 0 8px 8px; }
+    .back { text-align: center; margin: 28px 0 0; }
+    .back a { color: rgba(255, 248, 241, 0.9); }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    const KEY = "nouvel-an-2026";
+    const USER_KEY = "nouvel-an-2026-user";
+    const ADMIN = "romainAdmin123";
+
+    const ui = { openAdd: null, openClaim: null, confirm: null };
+
+    function empty() {
+      return { people: [], sections: [], tracks: {}, seq: { section: 1, item: 1 } };
+    }
+
+    function normalize(data) {
+      const base = empty();
+      if (!data || typeof data !== "object") return base;
+      base.people = Array.isArray(data.people) ? data.people.filter((x) => typeof x === "string" && x.trim()) : [];
+      if (data.tracks && typeof data.tracks === "object") {
+        for (const [name, list] of Object.entries(data.tracks)) {
+          if (!Array.isArray(list)) continue;
+          base.tracks[name] = list.filter((x) => typeof x === "string");
+        }
+      }
+      const rawSections = Array.isArray(data.sections) ? data.sections : [];
+      for (const raw of rawSections) {
+        if (!raw || typeof raw.name !== "string") continue;
+        const section = { id: Number(raw.id) || 0, name: raw.name, items: [] };
+        for (const rawItem of Array.isArray(raw.items) ? raw.items : []) {
+          if (!rawItem || typeof rawItem.name !== "string") continue;
+          section.items.push({
+            id: Number(rawItem.id) || 0,
+            name: rawItem.name,
+            qty: Number(rawItem.qty) || 0,
+            unit: typeof rawItem.unit === "string" ? rawItem.unit : "",
+            by: typeof rawItem.by === "string" ? rawItem.by : null,
+            claims: (Array.isArray(rawItem.claims) ? rawItem.claims : [])
+              .filter((c) => c && typeof c.person === "string" && Number(c.qty) > 0)
+              .map((c) => ({ person: c.person, qty: Number(c.qty) }))
+          });
+        }
+        base.sections.push(section);
+      }
+      let sectionSeq = 1;
+      let itemSeq = 1;
+      for (const section of base.sections) {
+        if (!section.id) section.id = sectionSeq;
+        sectionSeq = Math.max(sectionSeq, section.id + 1);
+        for (const item of section.items) {
+          if (!item.id) item.id = itemSeq;
+          itemSeq = Math.max(itemSeq, item.id + 1);
+        }
+      }
+      base.seq.section = Math.max(sectionSeq, Number(data.seq?.section) || 1);
+      base.seq.item = Math.max(itemSeq, Number(data.seq?.item) || 1);
+      return base;
+    }
+
+    function load() {
+      try { return normalize(JSON.parse(localStorage.getItem(KEY))); }
+      catch { return empty(); }
+    }
+
+    let state = load();
+    state.user = (localStorage.getItem(USER_KEY) || "").trim() || null;
+    if (state.user && !state.people.some((p) => sameName(p, state.user))) state.people.push(state.user);
+
+    function save() {
+      const { people, sections, tracks, seq } = state;
+      localStorage.setItem(KEY, JSON.stringify({ people, sections, tracks, seq }));
+      if (state.user) localStorage.setItem(USER_KEY, state.user);
+      else localStorage.removeItem(USER_KEY);
+    }
+
+    function esc(value) {
+      return String(value).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function sameName(a, b) {
+      return a.trim().toLocaleLowerCase("fr") === b.trim().toLocaleLowerCase("fr");
+    }
+
+    function parseQty(value) {
+      const n = Number(String(value).trim().replace(",", "."));
+      if (!Number.isFinite(n) || n < 0) return null;
+      return Math.round(n * 100) / 100;
+    }
+
+    function formatQty(n) {
+      return String(Math.round(Number(n) * 100) / 100).replace(".", ",");
+    }
+
+    function pastel(name) {
+      let h = 0;
+      for (let i = 0; i < name.length; i++) h = (h * 33 + name.charCodeAt(i)) >>> 0;
+      return `hsl(${h % 360} 62% 86%)`;
+    }
+
+    function initials(name) {
+      const parts = name.trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "?";
+      if (parts.length === 1) return parts[0].slice(0, 1).toLocaleUpperCase("fr");
+      return (parts[0][0] + parts[parts.length - 1][0]).toLocaleUpperCase("fr");
+    }
+
+    function route() {
+      const hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+      if (hash === ADMIN) return "admin";
+      if (hash === "music") return "music";
+      return "board";
+    }
+
+    function sectionsInOrder() {
+      return [...state.sections].sort((a, b) => a.id - b.id);
+    }
+
+    function itemsInOrder(section) {
+      return [...section.items].sort((a, b) => a.id - b.id);
+    }
+
+    function findSection(id) {
+      return state.sections.find((s) => s.id === id) || null;
+    }
+
+    function findItem(id) {
+      for (const section of state.sections) {
+        const item = section.items.find((entry) => entry.id === id);
+        if (item) return { section, item };
+      }
+      return null;
+    }
+
+    function num(value) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function logo(large) {
+      return `<div class="logo${large ? " lg" : ""}" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <path d="M20 18h24l-3.6 15.2a8.4 8.4 0 0 1-16.8 0L20 18z" fill="rgba(243,215,166,0.16)" stroke="#f3d7a6" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M32 42v8M25.5 50h13" stroke="#f3d7a6" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M46 15.2l.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8z" fill="#f3d7a6"/>
+        </svg>
+      </div>`;
+    }
+
+    function bubble(person, qty) {
+      return `<span class="bubble">
+        <span class="ava" style="background:${pastel(person)}">${esc(initials(person))}</span>
+        <span>${esc(person)}</span>
+        ${qty == null ? "" : `<span class="q">${formatQty(qty)}</span>`}
+      </span>`;
+    }
+
+    function bubbles(item, extraClass) {
+      if (!item.claims.length) return "";
+      return `<span class="bubbles${extraClass ? " " + extraClass : ""}">${item.claims.map((c) => bubble(c.person, c.qty)).join("")}</span>`;
+    }
+
+    function tabs() {
+      const view = route();
+      return `<nav class="tabs">
+        <a href="#board" ${view === "board" ? 'aria-current="page"' : ""}>Qu'est-ce qu'on a ?</a>
+        <a href="#music" ${view === "music" ? 'aria-current="page"' : ""}>Musiques</a>
+      </nav>
+      <button type="button" class="who" data-action="switch-user">${esc(state.user)} · changer</button>`;
+    }
+
+    function shell(inner, { large = false, withTabs = false } = {}) {
+      return `<main class="wrap">${logo(large)}${withTabs ? tabs() : ""}${inner}</main>`;
+    }
+
+    function renderIdentity() {
+      const hint = state.people.length ? `<p class="hint">Choisis un nom, ou écris le tien.</p>` : "";
+      return shell(`
+        <h1 class="ask">Qui es-tu ?</h1>
+        ${hint}
+        <form data-form="identify" class="identity">
+          <div class="flash-anchor"></div>
+          <input id="who" name="name" aria-label="Ton nom" placeholder="Ton nom" autocomplete="off" autocapitalize="words" maxlength="48" required>
+          <div id="suggestions" class="suggestions"${state.people.length ? "" : " hidden"}>${suggestionButtons("")}</div>
+          <button class="btn" type="submit">Continuer</button>
+        </form>
+      `, { large: true });
+    }
+
+    function renderItem(item) {
+      const open = ui.openClaim === item.id;
+      const mine = item.claims.find((c) => sameName(c.person, state.user));
+      const cue = open ? "Fermer" : mine ? "Modifier ma part" : "J'en prends";
+      const form = open ? `
+        <form class="claim-form" data-form="save-claim" data-id="${item.id}">
+          <label for="claim-${item.id}">Tu en prends combien ?</label>
+          <div class="split">
+            <input id="claim-${item.id}" name="qty" inputmode="decimal" aria-label="Quantité" value="${mine ? formatQty(mine.qty) : "1"}" data-autofocus>
+            <span class="unit-lock">${esc(item.unit)}</span>
+          </div>
+          <button class="btn" type="submit">C'est noté</button>
+          ${mine ? `<button class="btn ghost" type="button" data-action="clear-claim" data-id="${item.id}">Retirer ma part</button>` : ""}
+        </form>` : "";
+      return `<div class="item${open ? " open" : ""}">
+        <button type="button" class="item-main" data-action="toggle-claim" data-id="${item.id}">
+          <span class="item-top">
+            <span class="item-name">${esc(item.name)}${item.by ? `<small>par ${esc(item.by)}</small>` : ""}</span>
+            <span class="item-qty"><strong>${formatQty(item.qty)}</strong>${esc(item.unit)}</span>
+          </span>
+          ${bubbles(item)}
+          <span class="take">${cue}</span>
+        </button>
+        ${form}
+      </div>`;
+    }
+
+    function renderBoard() {
+      const sections = sectionsInOrder();
+      const body = sections.length ? sections.map((section) => {
+        const items = itemsInOrder(section);
+        const adding = ui.openAdd === section.id;
+        const form = adding ? `
+          <form class="add-form" data-form="add-item" data-section="${section.id}" data-guest="1">
+            <input name="name" aria-label="Nom" placeholder="ex : Coca" maxlength="60" data-autofocus>
+            <div class="split">
+              <input name="qty" inputmode="decimal" aria-label="Quantité" placeholder="Qté">
+              <input name="unit" aria-label="Unité" placeholder="bouteilles" maxlength="24">
+            </div>
+            <button class="btn" type="submit">Ajouter</button>
+          </form>` : `<button type="button" class="add-toggle" data-action="toggle-add" data-section="${section.id}">Ajouter un élément</button>`;
+        return `<section class="block">
+          <h2 class="section-title">${esc(section.name)}</h2>
+          <div class="card">
+            ${items.length ? items.map(renderItem).join("") : `<p class="empty-card">Rien ici pour l'instant.</p>`}
+            ${form}
+          </div>
+        </section>`;
+      }).join("") : `<p class="empty">Rien pour l'instant.</p>`;
+      return shell(`<h1 class="sr-only">Qu'est-ce qu'on a ?</h1><div class="flash-anchor"></div>${body}`, { withTabs: true });
+    }
+
+    function renderMusic() {
+      const list = state.tracks[state.user] || [];
+      const full = list.length >= 10;
+      const rows = list.map((track, index) => `
+        <li class="track">
+          <span>${esc(track)}</span>
+          <button type="button" class="icon-btn" data-action="delete-track" data-index="${index}" aria-label="Retirer ce morceau">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M9 7h6M8.2 7l.7 12.1a1 1 0 0 0 1 .9h4.2a1 1 0 0 0 1-.9L15.8 7M10 7V5.9A1 1 0 0 1 11 5h2a1 1 0 0 1 1 .9V7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </li>`).join("");
+      return shell(`
+        <h1 class="lead">Soumets des morceaux (max 10) ! Ils seront utilisés pour un jeu mystère...</h1>
+        <form data-form="add-track" class="on-dark">
+          <div class="flash-anchor"></div>
+          <textarea name="track" rows="2" maxlength="180" placeholder="ex : Drake - Hotline Bling" aria-label="Morceau" ${full ? "disabled" : ""}></textarea>
+          <button class="btn" type="submit" ${full ? "disabled" : ""}>Envoyer</button>
+        </form>
+        <p class="meter">${list.length} / 10${full ? " · C'est bon, tu as tes 10 morceaux." : ""}</p>
+        ${list.length ? `<ul class="card tracks">${rows}</ul>` : ""}
+      `, { withTabs: true });
+    }
+
+    function renderAdmin() {
+      const sectionForm = `
+        <form class="card stack" data-form="admin-add-section" style="padding:14px;margin-bottom:22px">
+          <input name="name" aria-label="Nouvelle section" placeholder="Nouvelle section, ex : Apéro" maxlength="40">
+          <button class="btn" type="submit">Ajouter la section</button>
+        </form>`;
+      const blocks = sectionsInOrder().map((section) => {
+        const armed = ui.confirm?.type === "section" && ui.confirm.id === section.id;
+        const rows = itemsInOrder(section).map((item) => {
+          const itemArmed = ui.confirm?.type === "item" && ui.confirm.id === item.id;
+          return `<div>
+            <div class="admin-row">
+              <input data-edit="name" data-id="${item.id}" value="${esc(item.name)}" aria-label="Nom" maxlength="60">
+              <input data-edit="qty" data-id="${item.id}" value="${formatQty(item.qty)}" inputmode="decimal" aria-label="Quantité">
+              <input data-edit="unit" data-id="${item.id}" value="${esc(item.unit)}" aria-label="Unité" maxlength="24">
+              <button type="button" class="icon-btn${itemArmed ? " armed" : ""}" data-action="admin-delete-item" data-id="${item.id}" aria-label="${itemArmed ? "Confirmer la suppression" : "Supprimer"}">${itemArmed ? "Oui" : "×"}</button>
+            </div>
+            <div class="admin-claims">${bubbles(item)}</div>
+          </div>`;
+        }).join("");
+        return `<section class="admin-block">
+          <div class="sec-tools">
+            <input data-edit="section" data-section="${section.id}" value="${esc(section.name)}" aria-label="Nom de la section" maxlength="40">
+            <button type="button" class="linkish${armed ? " armed" : ""}" data-action="admin-delete-section" data-section="${section.id}">${armed ? "Oui, supprimer" : "Supprimer"}</button>
+          </div>
+          <div class="card">
+            ${rows || `<p class="empty-card">Aucun élément.</p>`}
+            <form class="add-form" data-form="add-item" data-section="${section.id}">
+              <input name="name" aria-label="Nom" placeholder="ex : Coca" maxlength="60">
+              <div class="split">
+                <input name="qty" inputmode="decimal" aria-label="Quantité" placeholder="Qté">
+                <input name="unit" aria-label="Unité" placeholder="bouteilles" maxlength="24">
+              </div>
+              <button class="btn" type="submit">Ajouter</button>
+            </form>
+          </div>
+        </section>`;
+      }).join("");
+      return shell(`
+        <h1 class="sr-only">Administration</h1>
+        <p class="eyebrow">Admin</p>
+        <div class="flash-anchor"></div>
+        ${sectionForm}
+        ${blocks}
+        <p class="back"><a href="#board">Voir le tableau</a></p>
+      `);
+    }
+
+    function currentView() {
+      const view = route();
+      if (view === "admin") return renderAdmin();
+      if (!state.user) return renderIdentity();
+      if (view === "music") return renderMusic();
+      return renderBoard();
+    }
+
+    function render() {
+      app.innerHTML = currentView();
+      const focus = app.querySelector("[data-autofocus]");
+      if (focus) focus.focus();
+    }
+
+    function flash(message, near) {
+      document.getElementById("flash")?.remove();
+      const el = document.createElement("p");
+      el.id = "flash";
+      el.className = "error";
+      el.setAttribute("role", "alert");
+      el.textContent = message;
+      const host = near || document.querySelector(".flash-anchor");
+      host?.prepend(el);
+    }
+
+    function suggestionButtons(query) {
+      return matchingPeople(query).map((name) => `<button type="button" data-pick="${esc(name)}">${esc(name)}</button>`).join("");
+    }
+
+    function matchingPeople(query) {
+      const needle = query.trim().toLocaleLowerCase("fr");
+      const names = [...state.people].sort((a, b) => a.localeCompare(b, "fr"));
+      if (!needle) return names;
+      return names.filter((name) => name.toLocaleLowerCase("fr").includes(needle));
+    }
+
+    function showSuggestions(query) {
+      const list = document.getElementById("suggestions");
+      if (!list) return;
+      list.replaceChildren();
+      const matches = matchingPeople(query);
+      if (!matches.length) {
+        list.hidden = true;
+        return;
+      }
+      for (const name of matches) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.pick = name;
+        button.textContent = name;
+        list.appendChild(button);
+      }
+      list.hidden = false;
+    }
+
+    function enter(raw) {
+      const name = String(raw || "").trim();
+      if (!name) return flash("Indique ton nom.", document.querySelector("[data-form=identify]"));
+      const existing = state.people.find((p) => sameName(p, name));
+      state.user = existing || name;
+      if (!existing) state.people.push(state.user);
+      save();
+      render();
+    }
+
+    function onSubmit(event) {
+      const form = event.target;
+      const kind = form.dataset.form;
+      if (!kind) return;
+      event.preventDefault();
+      if (kind === "identify") {
+        enter(form.elements.name.value);
+        return;
+      }
+      if (kind === "admin-add-section") {
+        const name = form.elements.name.value.trim();
+        if (!name) return flash("Indique un nom.", form);
+        state.sections.push({ id: state.seq.section++, name, items: [] });
+        ui.confirm = null;
+        save();
+        render();
+        return;
+      }
+      if (kind === "add-item") {
+        const section = findSection(num(form.dataset.section));
+        const name = form.elements.name.value.trim();
+        const unit = form.elements.unit.value.trim();
+        const qty = parseQty(form.elements.qty.value);
+        if (!section) return;
+        if (!name) return flash("Indique un nom.", form);
+        if (qty === null || qty <= 0) return flash("Indique une quantité supérieure à zéro.", form);
+        if (!unit) return flash("Indique l'unité.", form);
+        section.items.push({
+          id: state.seq.item++,
+          name,
+          qty,
+          unit,
+          by: form.dataset.guest ? state.user : null,
+          claims: []
+        });
+        ui.openAdd = null;
+        save();
+        render();
+        return;
+      }
+      if (kind === "save-claim") {
+        const found = findItem(num(form.dataset.id));
+        const qty = parseQty(form.elements.qty.value);
+        if (!found) return;
+        if (qty === null || qty <= 0) return flash("Indique une quantité supérieure à zéro.", form);
+        const claims = found.item.claims;
+        const index = claims.findIndex((c) => sameName(c.person, state.user));
+        if (index >= 0) claims[index] = { person: state.user, qty };
+        else claims.push({ person: state.user, qty });
+        ui.openClaim = null;
+        save();
+        render();
+        return;
+      }
+      if (kind === "add-track") {
+        const title = form.elements.track.value.replace(/\s+/g, " ").trim();
+        const list = state.tracks[state.user] || (state.tracks[state.user] = []);
+        if (!title) return flash("Écris un morceau.", form);
+        if (list.length >= 10) return flash("Tu as déjà soumis 10 morceaux.", form);
+        list.push(title);
+        save();
+        render();
+      }
+    }
+
+    function onClick(event) {
+      const btn = event.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === "switch-user") {
+        state.user = null;
+        ui.openAdd = null;
+        ui.openClaim = null;
+        ui.confirm = null;
+        save();
+        render();
+        return;
+      }
+      if (action === "toggle-add") {
+        const id = num(btn.dataset.section);
+        ui.openAdd = ui.openAdd === id ? null : id;
+        ui.openClaim = null;
+        render();
+        return;
+      }
+      if (action === "toggle-claim") {
+        const id = num(btn.dataset.id);
+        ui.openClaim = ui.openClaim === id ? null : id;
+        ui.openAdd = null;
+        render();
+        return;
+      }
+      if (action === "clear-claim") {
+        const found = findItem(num(btn.dataset.id));
+        if (!found) return;
+        found.item.claims = found.item.claims.filter((c) => !sameName(c.person, state.user));
+        ui.openClaim = null;
+        save();
+        render();
+        return;
+      }
+      if (action === "delete-track") {
+        const list = state.tracks[state.user] || [];
+        list.splice(num(btn.dataset.index), 1);
+        save();
+        render();
+        return;
+      }
+      if (action === "cancel-confirm") {
+        ui.confirm = null;
+        render();
+        return;
+      }
+      if (action === "admin-delete-section") {
+        const id = num(btn.dataset.section);
+        if (!ui.confirm || ui.confirm.type !== "section" || ui.confirm.id !== id) {
+          ui.confirm = { type: "section", id };
+          render();
+          return;
+        }
+        state.sections = state.sections.filter((s) => s.id !== id);
+        ui.confirm = null;
+        save();
+        render();
+        return;
+      }
+      if (action === "admin-delete-item") {
+        const id = num(btn.dataset.id);
+        if (!ui.confirm || ui.confirm.type !== "item" || ui.confirm.id !== id) {
+          ui.confirm = { type: "item", id };
+          render();
+          return;
+        }
+        const found = findItem(id);
+        if (found) found.section.items = found.section.items.filter((item) => item.id !== id);
+        ui.confirm = null;
+        save();
+        render();
+      }
+    }
+
+    function onChange(event) {
+      const input = event.target.closest("[data-edit]");
+      if (!input) return;
+      const kind = input.dataset.edit;
+      if (kind === "section") {
+        const section = findSection(num(input.dataset.section));
+        const name = input.value.trim();
+        if (!section || !name) return render();
+        section.name = name;
+        save();
+        return;
+      }
+      const found = findItem(num(input.dataset.id));
+      if (!found) return;
+      if (kind === "qty") {
+        const qty = parseQty(input.value);
+        if (qty === null || qty <= 0) return render();
+        found.item.qty = qty;
+        save();
+        return;
+      }
+      if (kind !== "name" && kind !== "unit") return;
+      const value = input.value.trim();
+      if (!value) return render();
+      found.item[kind] = value;
+      save();
+    }
+
+    const app = document.getElementById("app");
+    app.addEventListener("submit", onSubmit);
+    app.addEventListener("pointerdown", (event) => {
+      const picked = event.target.closest("[data-pick]");
+      if (!picked) return;
+      event.preventDefault();
+      enter(picked.dataset.pick);
+    });
+    app.addEventListener("click", onClick);
+    app.addEventListener("change", onChange);
+    app.addEventListener("focusin", (event) => {
+      if (event.target.id === "who") showSuggestions(event.target.value);
+    });
+    app.addEventListener("input", (event) => {
+      if (event.target.id === "who") showSuggestions(event.target.value);
+    });
+    app.addEventListener("focusout", (event) => {
+      if (event.target.id !== "who") return;
+      setTimeout(() => {
+        const list = document.getElementById("suggestions");
+        if (!list) return;
+        if (document.activeElement?.dataset?.pick) return;
+        list.hidden = true;
+      }, 140);
+    });
+    window.addEventListener("hashchange", () => {
+      ui.openAdd = null;
+      ui.openClaim = null;
+      ui.confirm = null;
+      render();
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key !== KEY) return;
+      const user = state.user;
+      state = load();
+      state.user = user;
+      render();
+    });
+    if (state.user && !localStorage.getItem(KEY)) save();
+    render();
+  </script>
+</body>
+</html>
