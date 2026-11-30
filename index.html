@@ -734,7 +734,6 @@
     function renderMusic() {
       const secret = isSecret();
       const list = state.tracks[state.user] || [];
-      const full = !secret && list.length >= 10;
       const rows = list.map((track, index) => `
         <li class="track">
           <span>${esc(track)}</span>
@@ -745,13 +744,13 @@
           </button>
         </li>`).join("");
       return shell(`
-        <h1 class="lead">Soumets des morceaux (max 10) ! Ils seront utilisés pour la playlist et pour un jeu mystère...</h1>
+        <h1 class="lead">Soumets des morceaux (~10 dans l'idéal)! Ils seront utilisés pour la playlist et pour un jeu mystère...</h1>
         <form data-form="add-track" class="on-dark">
           <div class="flash-anchor"></div>
-          <textarea name="track" rows="2" maxlength="180" placeholder="ex : Drake - Hotline Bling" aria-label="Morceau" ${full ? "disabled" : ""}></textarea>
-          <button class="btn" type="submit" ${full ? "disabled" : ""}>Envoyer</button>
+          <textarea name="track" rows="2" maxlength="180" placeholder="ex : Drake - Hotline Bling" aria-label="Morceau"></textarea>
+          <button class="btn" type="submit">Envoyer</button>
         </form>
-        ${secret ? "" : `<p class="meter">${list.length} / 10${full ? " · C'est bon, tu as tes 10 morceaux." : ""}</p>`}
+        ${secret ? "" : `<p class="meter">${list.length} morceau${list.length > 1 ? "x" : ""}</p>`}
         ${!secret && list.length ? `<ul class="card tracks">${rows}</ul>` : ""}
       `, { withTabs: !secret });
     }
