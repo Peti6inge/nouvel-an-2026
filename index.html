@@ -857,15 +857,28 @@
       list.hidden = false;
     }
 
+    let ghostGuardTimer = null;
+
+    function armGhostClickGuard() {
+      clearTimeout(ghostGuardTimer);
+      app.style.pointerEvents = "none";
+      ghostGuardTimer = setTimeout(() => {
+        app.style.pointerEvents = "";
+        ghostGuardTimer = null;
+      }, 480);
+    }
+
     function enter(raw) {
       const name = String(raw || "").trim();
       if (!name) return flash("Indique ton nom.", document.querySelector("[data-form=identify]"));
       if (sameName(name, SECRET)) return flash("Ce nom n'est pas disponible.", document.querySelector("[data-form=identify]"));
+      const fromLogin = !state.user;
       const existing = state.people.find((p) => sameName(p, name));
       state.user = existing || name;
       if (!existing) state.people.push(state.user);
       save();
-      render();
+      if (fromLogin) armGhostClickGuard();
+      requestAnimationFrame(() => render());
     }
 
     function onSubmit(event) {
