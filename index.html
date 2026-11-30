@@ -148,13 +148,23 @@
     .tabs a[aria-current="page"] { background: var(--cream); color: var(--ink); }
     .who {
       display: block;
-      margin: 12px auto 22px;
+      margin: 12px auto 4px;
       padding: 6px 10px;
       border: 0;
       background: transparent;
       color: rgba(255, 248, 241, 0.84);
       font-size: 14px;
     }
+    .sync {
+      margin: 0 auto 18px;
+      text-align: center;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      color: rgba(255, 248, 241, 0.55);
+    }
+    .sync-live { color: rgba(186, 248, 210, 0.92); }
+    .sync-pending { color: rgba(255, 248, 241, 0.7); }
+    .sync-error, .sync-local { color: rgba(255, 196, 170, 0.88); }
 
     .section-title {
       font-family: Fraunces, Georgia, serif;
@@ -342,12 +352,21 @@
 </head>
 <body>
   <div id="app"></div>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script>
     const KEY = "nouvel-an-2026";
     const USER_KEY = "nouvel-an-2026-user";
     const ADMIN = "romainAdmin123";
+    const CLOUD_DOC = "nouvel-an-2026";
 
     const ui = { openAdd: null, openClaim: null, confirm: null };
+    const sync = { mode: "pending", ready: false };
+    let cloudRef = null;
+    let applyingRemote = false;
+    let lastPushed = "";
+    let pushTimer = null;
 
     function empty() {
       return { people: [], sections: [], tracks: {}, seq: { section: 1, item: 1 } };
@@ -397,20 +416,121 @@
       return base;
     }
 
-    function load() {
+    function loadLocal() {
       try { return normalize(JSON.parse(localStorage.getItem(KEY))); }
       catch { return empty(); }
     }
 
-    let state = load();
+    function sharedPayload() {
+      const { people, sections, tracks, seq } = state;
+      return { people, sections, tracks, seq };
+    }
+
+    function fingerprint(data) {
+      return JSON.stringify(data);
+    }
+
+    function hasSharedContent(data) {
+      return Boolean(
+        data.sections.length ||
+        data.people.length ||
+        Object.keys(data.tracks || {}).length
+      );
+    }
+
+    function cacheLocal(payload) {
+      localStorage.setItem(KEY, JSON.stringify(payload));
+    }
+
+    let state = loadLocal();
     state.user = (localStorage.getItem(USER_KEY) || "").trim() || null;
-    if (state.user && !state.people.some((p) => sameName(p, state.user))) state.people.push(state.user);
 
     function save() {
-      const { people, sections, tracks, seq } = state;
-      localStorage.setItem(KEY, JSON.stringify({ people, sections, tracks, seq }));
+      const payload = sharedPayload();
+      cacheLocal(payload);
       if (state.user) localStorage.setItem(USER_KEY, state.user);
       else localStorage.removeItem(USER_KEY);
+      scheduleCloudPush();
+    }
+
+    function scheduleCloudPush() {
+      if (!cloudRef || applyingRemote) return;
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => {
+        const payload = sharedPayload();
+        const fp = fingerprint(payload);
+        if (fp === lastPushed) return;
+        cloudRef.set(payload)
+          .then(() => {
+            lastPushed = fp;
+            sync.mode = "live";
+            sync.ready = true;
+          })
+          .catch(() => { sync.mode = "error"; render(); });
+      }, 140);
+    }
+
+    function applyRemoteData(raw) {
+      const remote = normalize(raw);
+      if (fingerprint(remote) === fingerprint(sharedPayload())) return;
+      applyingRemote = true;
+      const user = state.user;
+      state.people = remote.people;
+      state.sections = remote.sections;
+      state.tracks = remote.tracks;
+      state.seq = remote.seq;
+      state.user = user;
+      cacheLocal(sharedPayload());
+      lastPushed = fingerprint(sharedPayload());
+      applyingRemote = false;
+      sync.mode = "live";
+      sync.ready = true;
+      render();
+    }
+
+    function initCloud() {
+      const config = window.FIREBASE_CONFIG;
+      if (!config?.projectId || String(config.apiKey || "").includes("YOUR_")) {
+        sync.mode = "local";
+        sync.ready = true;
+        return;
+      }
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(config);
+        cloudRef = firebase.firestore().collection("reveillon").doc(CLOUD_DOC);
+        cloudRef.onSnapshot((snap) => {
+          if (!snap.exists) {
+            const local = loadLocal();
+            if (hasSharedContent(local)) {
+              cloudRef.set({
+                people: local.people,
+                sections: local.sections,
+                tracks: local.tracks,
+                seq: local.seq,
+              }).catch(() => { sync.mode = "error"; render(); });
+            } else {
+              sync.mode = "live";
+              sync.ready = true;
+            }
+            return;
+          }
+          applyRemoteData(snap.data());
+        }, () => {
+          sync.mode = "error";
+          sync.ready = true;
+          render();
+        });
+      } catch {
+        sync.mode = "local";
+        sync.ready = true;
+      }
+    }
+
+    function syncStatus() {
+      if (sync.mode === "live") return `<p class="sync sync-live">Partagé avec tout le monde</p>`;
+      if (sync.mode === "pending") return `<p class="sync sync-pending">Connexion…</p>`;
+      if (sync.mode === "error") return `<p class="sync sync-error">Sync indisponible — vérifie Firebase</p>`;
+      return `<p class="sync sync-local">Cloud non configuré — données locales seulement</p>`;
     }
 
     function esc(value) {
@@ -507,7 +627,8 @@
         <a href="#board" ${view === "board" ? 'aria-current="page"' : ""}>Qu'est-ce qu'on a ?</a>
         <a href="#music" ${view === "music" ? 'aria-current="page"' : ""}>Musiques</a>
       </nav>
-      <button type="button" class="who" data-action="switch-user">${esc(state.user)} · changer</button>`;
+      <button type="button" class="who" data-action="switch-user">${esc(state.user)} · changer</button>
+      ${syncStatus()}`;
     }
 
     function shell(inner, { large = false, withTabs = false } = {}) {
@@ -518,6 +639,7 @@
       const hint = state.people.length ? `<p class="hint">Choisis un nom, ou écris le tien.</p>` : "";
       return shell(`
         <h1 class="ask">Qui es-tu ?</h1>
+        ${syncStatus()}
         ${hint}
         <form data-form="identify" class="identity">
           <div class="flash-anchor"></div>
@@ -645,6 +767,7 @@
       return shell(`
         <h1 class="sr-only">Administration</h1>
         <p class="eyebrow">Admin</p>
+        ${syncStatus()}
         <div class="flash-anchor"></div>
         ${sectionForm}
         ${blocks}
@@ -917,14 +1040,7 @@
       ui.confirm = null;
       render();
     });
-    window.addEventListener("storage", (event) => {
-      if (event.key !== KEY) return;
-      const user = state.user;
-      state = load();
-      state.user = user;
-      render();
-    });
-    if (state.user && !localStorage.getItem(KEY)) save();
+    initCloud();
     render();
   </script>
 </body>

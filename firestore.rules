@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+  // Soirée entre potes : lecture/écriture ouvertes (pas d’auth).
+    match /reveillon/{docId} {
+      allow read, write: if true;
+    }
+  }
+}
