@@ -93,7 +93,7 @@
       border-radius: 16px;
       box-shadow: 0 12px 32px rgba(16, 6, 24, 0.22);
     }
-    .suggestions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 240px; overflow: auto; }
+    .suggestions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 240px; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
     .suggestions[hidden] { display: none; }
     .suggestions button {
       text-align: left;
@@ -103,6 +103,7 @@
       border-radius: 14px;
       padding: 12px 14px;
       box-shadow: 0 8px 24px rgba(16, 6, 24, 0.16);
+      touch-action: pan-y;
     }
 
     .btn {
@@ -1054,14 +1055,50 @@
       save();
     }
 
-    const app = document.getElementById("app");
-    app.addEventListener("submit", onSubmit);
-    app.addEventListener("pointerdown", (event) => {
+    const PICK_SCROLL_PX = 10;
+    let pickGesture = null;
+
+    function onPickPointerDown(event) {
+      const picked = event.target.closest("[data-pick]");
+      if (!picked) return;
+      pickGesture = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        name: picked.dataset.pick,
+        scrolled: false,
+      };
+    }
+
+    function onPickPointerMove(event) {
+      if (!pickGesture || event.pointerId !== pickGesture.id || pickGesture.scrolled) return;
+      const dx = event.clientX - pickGesture.x;
+      const dy = event.clientY - pickGesture.y;
+      if (Math.hypot(dx, dy) > PICK_SCROLL_PX) pickGesture.scrolled = true;
+    }
+
+    function clearPickGesture(event) {
+      if (!pickGesture) return;
+      if (event?.pointerId != null && event.pointerId !== pickGesture.id) return;
+      pickGesture = null;
+    }
+
+    function onPickClick(event) {
       const picked = event.target.closest("[data-pick]");
       if (!picked) return;
       event.preventDefault();
-      enter(picked.dataset.pick);
-    });
+      const name = pickGesture?.scrolled ? null : (pickGesture?.name ?? picked.dataset.pick);
+      pickGesture = null;
+      if (!name) return;
+      enter(name);
+    }
+
+    const app = document.getElementById("app");
+    app.addEventListener("submit", onSubmit);
+    app.addEventListener("pointerdown", onPickPointerDown);
+    app.addEventListener("pointermove", onPickPointerMove);
+    app.addEventListener("pointercancel", clearPickGesture);
+    app.addEventListener("click", onPickClick);
     app.addEventListener("click", onClick);
     app.addEventListener("change", onChange);
     app.addEventListener("focusin", (event) => {
