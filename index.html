@@ -941,7 +941,6 @@
         const title = form.elements.track.value.replace(/\s+/g, " ").trim();
         const list = state.tracks[state.user] || (state.tracks[state.user] = []);
         if (!title) return flash("Écris un morceau.", form);
-        if (!isSecret() && list.length >= 10) return flash("Tu as déjà soumis 10 morceaux.", form);
         list.push(title);
         save();
         render();
